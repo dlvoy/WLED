@@ -56,11 +56,28 @@ points from it, condensed:
 
 ### Current implementation status
 
-`usermods/clap_control/clap_control.cpp` is still the unmodified `EXAMPLE` usermod
-template (renamed to `ClapControl`) — no detection/dispatch logic has been written yet.
-`usermods/clap_control/library.json` declares the `audioreactive` dependency and is in
-place. Treat any milestone in the plan's §9 table as not-yet-done unless the code shows
-otherwise.
+`usermods/clap_control/clap_control.cpp` implements the full detection/dispatch pipeline
+described above (noise-floor tracking, onset detection, burst state machine, dispatch —
+milestones M0–M5 in the plan's §9 table are done). `usermods/clap_control/library.json`
+declares the `audioreactive` dependency and is in place.
+
+On top of detection, the usermod also serves a guided calibration wizard at
+`GET /clap` (registered at runtime via WLED's global `server` object in `setup()`,
+page HTML/CSS/JS embedded in `usermods/clap_control/clap_page.h` — no core WLED files
+touched, no build-pipeline involvement). The wizard walks through four measurement
+steps (background noise, clap level, slow-clap timing, fast-clap timing), then derives
+`thrFactor`/`thrOffset`/`refractory`/`maxGap`/`windowMax`/`cooldown`/`brightPct`/
+`useSpectral` from those measurements — instead of requiring them to be hand-tuned via
+`/settings/um` and a poll loop against `/json/info` — and finishes with a live
+"hit/miss" test widget against the saved values. Telemetry for the wizard is served by
+two additional usermod-owned
+routes, `GET /clap/d` (5 Hz poll) and `GET /clap/c` (commands/save) — deliberately kept
+off WLED's shared JSON document (`pDoc`), which is protected by a 250 ms mutex shared
+with every `/json` request and websocket broadcast. `readme.md` in the usermod
+directory documents the wizard's steps and the full config reference in detail.
+
+The `minGap` config key that appeared in early plan drafts was removed — `refractory`
+already enforces onset spacing, and it was never read anywhere in `loop()`.
 
 ### Build environment for this device
 
