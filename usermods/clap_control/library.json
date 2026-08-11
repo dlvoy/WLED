@@ -1,0 +1,5 @@
+{
+  "name": "clap_control",
+  "dependencies": { "audioreactive": "*" },
+  "build": { "libArchive": false }
+}
